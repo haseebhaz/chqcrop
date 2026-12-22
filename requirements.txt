@@ -1,5 +1,5 @@
 opencv-python-headless==4.10.0.84
 numpy<2.3
 pillow>=10
-pymupdf>=1.24
+pypdfium2>=4.30
 pyinstaller>=6.10

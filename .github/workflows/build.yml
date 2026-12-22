@@ -1,5 +1,7 @@
 name: Build Windows exe
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: windows-latest
@@ -8,7 +10,10 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -r requirements.txt
-      - run: pyinstaller --noconfirm --onefile --windowed --name ChequeCrop --add-data "micr_templates.npz;." chequecrop.py
+      - run: pyinstaller --noconfirm ChequeCrop.spec
+      - name: Show exe size
+        shell: pwsh
+        run: Get-Item dist/ChequeCrop.exe | Format-Table Name, @{n='MB';e={[math]::Round($_.Length/1MB,1)}}
       - name: Smoke test
         run: python -c "import chqcore, numpy as np; print(chqcore.find_cheques(np.full((1100,800,3),255,np.uint8)))"
       - name: Test the built exe on a synthetic 2-cheque page
@@ -21,3 +26,11 @@ jobs:
           if ($n -ne 2) { throw "expected 2 crops, got $n" }
       - uses: actions/upload-artifact@v4
         with: { name: ChequeCrop-windows, path: dist/ChequeCrop.exe }
+      - name: Publish as the "latest" download on the Releases page
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest dist/ChequeCrop.exe --title "ChequeCrop (latest build)" --notes "Built automatically from commit ${GITHUB_SHA::7}. Download ChequeCrop.exe below."

@@ -21,15 +21,11 @@ def load_pages(path, pdf_dpi=200):
     ext = os.path.splitext(path)[1].lower()
     pages = []
     if ext == ".pdf":
-        try:
-            import pymupdf as fitz  # PDF support
-        except ImportError:
-            import fitz
+        import pypdfium2 as pdfium  # small, offline PDF renderer
 
-        doc = fitz.open(path)
-        for page in doc:
-            pix = page.get_pixmap(dpi=pdf_dpi)
-            img = Image.open(io.BytesIO(pix.tobytes("png"))).convert("RGB")
+        pdf = pdfium.PdfDocument(path)
+        for i in range(len(pdf)):
+            img = pdf[i].render(scale=pdf_dpi / 72).to_pil().convert("RGB")
             pages.append(cv2.cvtColor(np.array(img), cv2.COLOR_RGB2BGR))
     else:
         img = Image.open(path)
