@@ -11,5 +11,13 @@ jobs:
       - run: pyinstaller --noconfirm --onefile --windowed --name ChequeCrop --add-data "micr_templates.npz;." chequecrop.py
       - name: Smoke test
         run: python -c "import chqcore, numpy as np; print(chqcore.find_cheques(np.full((1100,800,3),255,np.uint8)))"
+      - name: Test the built exe on a synthetic 2-cheque page
+        shell: pwsh
+        run: |
+          python -c "import numpy as np, cv2; p=np.full((1160,820,3),255,np.uint8); [cv2.rectangle(p,(10,y),(810,y+240),(180,215,250),-1) for y in (80,470)]; [cv2.putText(p,'1234567890',(250,y+300),cv2.FONT_HERSHEY_SIMPLEX,0.6,(0,0,0),2) for y in (80,470)]; cv2.imwrite('synthetic.png',p)"
+          Start-Process -FilePath dist/ChequeCrop.exe -ArgumentList 'synthetic.png','exe_out' -Wait
+          $n = (Get-ChildItem exe_out -Filter *.jpg).Count
+          Get-ChildItem exe_out | Format-Table Name, Length
+          if ($n -ne 2) { throw "expected 2 crops, got $n" }
       - uses: actions/upload-artifact@v4
         with: { name: ChequeCrop-windows, path: dist/ChequeCrop.exe }
