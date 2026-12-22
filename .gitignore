@@ -1,0 +1,14 @@
+# Never commit scans or cheque images (sensitive)
+*.jpg
+*.jpeg
+*.png
+*.tif
+*.tiff
+*.bmp
+*.pdf
+Cheques/
+build/
+dist/
+*.spec
+.venv/
+__pycache__/

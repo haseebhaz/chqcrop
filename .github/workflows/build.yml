@@ -1,0 +1,15 @@
+name: Build Windows exe
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: pyinstaller --noconfirm --onefile --windowed --name ChequeCrop --add-data "micr_templates.npz;." chequecrop.py
+      - name: Smoke test
+        run: python -c "import chqcore, numpy as np; print(chqcore.find_cheques(np.full((1100,800,3),255,np.uint8)))"
+      - uses: actions/upload-artifact@v4
+        with: { name: ChequeCrop-windows, path: dist/ChequeCrop.exe }
