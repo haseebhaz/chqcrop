@@ -71,6 +71,9 @@ class App(tk.Tk):
         tk.Label(self, text="(Leave 'Save to' empty to save in a 'Cheques' folder next to each scan.)",
                  fg="#666").pack(anchor="w", padx=10)
 
+        tk.Label(self, text="Developed By : Haseeb Kakkodi {Flavia}", fg="#444",
+                 font=("Segoe UI", 9, "italic")).pack(side="bottom", anchor="e", padx=10, pady=(0, 6))
+
         self.log = scrolledtext.ScrolledText(self, height=18, font=("Consolas", 9))
         self.log.pack(fill="both", expand=True, padx=10, pady=8)
         self.write("Ready. Click '1. Select scanned file(s)...' to start.\n"

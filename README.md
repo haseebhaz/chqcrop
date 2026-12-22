@@ -1,5 +1,7 @@
 # ChequeCrop
 
+Developed By : Haseeb Kakkodi {Flavia}
+
 Crops every cheque on a scanned page (JPG, PNG, TIF or PDF, 1-4 cheques per page)
 into its own JPG, named by cheque number (first 6 digits of the MICR line), each
 file kept at or under 30 KB. Runs fully offline.
