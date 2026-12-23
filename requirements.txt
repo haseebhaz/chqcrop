@@ -3,3 +3,4 @@ numpy<2.3
 pillow>=10
 pypdfium2>=4.30
 pyinstaller>=6.10
+PySide6-Essentials>=6.8,<7

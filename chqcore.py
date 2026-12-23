@@ -230,7 +230,8 @@ def cheque_number(micr_text, digits=6):
 
 
 def cheque_number_guess(micr_text):
-    m = re.search(r"\d{3,}", micr_text or "")
+    # only look at the start of the line: later digits are bank and account numbers
+    m = re.search(r"\d{3,}", (micr_text or "")[:10])
     return m.group()[:6] if m else ""
 
 
@@ -266,15 +267,20 @@ def encode_under(img_bgr, max_bytes=MAX_BYTES_DEFAULT):
             return buf.getvalue(), 30, im.size
 
 
-def process_file(path, out_dir, max_bytes=MAX_BYTES_DEFAULT, ask_name=None, log=print):
+def process_file(path, out_dir, max_bytes=MAX_BYTES_DEFAULT, ask_name=None, log=print,
+                 on_page=None, on_saved=None):
     """Full pipeline. ask_name(cheque_bgr, guess) -> str|None is called when
-    the number could not be read. Returns list of saved file paths."""
+    the number could not be read. Returns list of saved file paths.
+
+    on_page(page_bgr, boxes) and on_saved(info_dict) let a window follow along."""
     os.makedirs(out_dir, exist_ok=True)
     saved = []
     pages = load_pages(path)
     for p, page in enumerate(pages, 1):
         boxes = find_cheques(page)
         log(f"Page {p}: found {len(boxes)} cheque(s)")
+        if on_page:
+            on_page(page, boxes)
         for i, (x0, y0, x1, y1) in enumerate(boxes, 1):
             chq = page[y0:y1, x0:x1]
             micr = ""
@@ -283,11 +289,14 @@ def process_file(path, out_dir, max_bytes=MAX_BYTES_DEFAULT, ask_name=None, log=
             except Exception as e:  # never crash on OCR
                 log(f"  MICR read error: {e}")
             num = cheque_number(micr)
+            source = "read"
             if not num:
                 guess = cheque_number_guess(micr)
                 num = ask_name(chq, guess) if ask_name else None
+                source = "typed"
                 if not num:
                     num = f"page{p}_cheque{i}"
+                    source = "unnamed"
             name = _unique(os.path.join(out_dir, _safe(num) + ".jpg"))
             data, q, size = encode_under(chq, max_bytes)
             with open(name, "wb") as f:
@@ -295,6 +304,9 @@ def process_file(path, out_dir, max_bytes=MAX_BYTES_DEFAULT, ask_name=None, log=
             log(f"  {os.path.basename(name)}  {len(data)/1000:.1f} KB  "
                 f"(quality {q}, {size[0]}x{size[1]}px)  MICR: {micr}")
             saved.append(name)
+            if on_saved:
+                on_saved({"path": name, "bytes": len(data), "source": source,
+                          "page": p, "index": i - 1, "jpeg": data})
     return saved
 
 
