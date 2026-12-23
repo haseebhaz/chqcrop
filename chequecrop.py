@@ -1,4 +1,4 @@
-"""ChequeCrop - Windows desktop app.
+"""HazCheques - Windows desktop app.
 
 Pick a scanned page (JPG/PNG/PDF) with 1-4 cheques. The app crops every
 cheque into its own JPG named after the cheque number (read from the MICR
@@ -13,12 +13,12 @@ from PIL import Image
 
 import chqcore
 
-APP_NAME = "ChequeCrop"
+APP_NAME = "HazCheques"
 CREDIT = "Developed By : Haseeb Kakkodi {Flavia}"
 SCAN_TYPES = (".jpg", ".jpeg", ".png", ".tif", ".tiff", ".bmp", ".pdf")
 
 if len(sys.argv) > 1 and sys.argv[1] != "--check-window":
-    # Command-line mode for batch use:  ChequeCrop.exe scan.jpg [output_folder]
+    # Command-line mode for batch use:  HazCheques.exe scan.jpg [output_folder]
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join(
         os.path.dirname(os.path.abspath(sys.argv[1])), "Cheques")
     chqcore.process_file(sys.argv[1], out)

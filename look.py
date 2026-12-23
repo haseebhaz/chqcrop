@@ -1,4 +1,4 @@
-"""The look of ChequeCrop: colours, painted controls and the scanner picture.
+"""The look of HazCheques: colours, painted controls and the scanner picture.
 
 Everything is drawn by the app itself (Qt's painter), so it looks the same on
 every Windows PC and needs no graphics card, web browser or internet.

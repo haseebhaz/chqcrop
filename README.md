@@ -1,4 +1,4 @@
-# ChequeCrop
+# HazCheques
 
 Developed By : Haseeb Kakkodi {Flavia}
 
@@ -7,7 +7,7 @@ into its own JPG, named by cheque number (first 6 digits of the MICR line), each
 file kept at or under 30 KB. Runs fully offline.
 
 ## Use
-1. Double-click `ChequeCrop.exe`.
+1. Double-click `HazCheques.exe`.
 2. Click **Select scans** and pick one or more scans, or drop them on the window.
 3. Images are saved to a `Cheques` folder next to each scan (or the folder you choose).
 4. If a cheque number can't be read, the app shows that cheque and asks you to type it.

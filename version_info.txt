@@ -1,0 +1,15 @@
+# What Windows shows under Properties > Details and in Task Manager
+VSVersionInfo(
+  ffi=FixedFileInfo(filevers=(2, 0, 0, 0), prodvers=(2, 0, 0, 0)),
+  kids=[
+    StringFileInfo([StringTable('040904B0', [
+      StringStruct('FileDescription', 'HazCheques'),
+      StringStruct('ProductName', 'HazCheques'),
+      StringStruct('InternalName', 'HazCheques'),
+      StringStruct('OriginalFilename', 'HazCheques.exe'),
+      StringStruct('FileVersion', '2.0'),
+      StringStruct('ProductVersion', '2.0'),
+      StringStruct('Comments', 'Developed By : Haseeb Kakkodi {Flavia}')])]),
+    VarFileInfo([VarStruct('Translation', [1033, 1200])])
+  ]
+)

@@ -10,17 +10,17 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -r requirements.txt
-      - run: pyinstaller --noconfirm ChequeCrop.spec
+      - run: pyinstaller --noconfirm HazCheques.spec
       - name: Show exe size
         shell: pwsh
-        run: Get-Item dist/ChequeCrop.exe | Format-Table Name, @{n='MB';e={[math]::Round($_.Length/1MB,1)}}
+        run: Get-Item dist/HazCheques.exe | Format-Table Name, @{n='MB';e={[math]::Round($_.Length/1MB,1)}}
       - name: Smoke test
         run: python -c "import chqcore, numpy as np; print(chqcore.find_cheques(np.full((1100,800,3),255,np.uint8)))"
       - name: Test the built exe on a synthetic 2-cheque page
         shell: pwsh
         run: |
           python -c "import numpy as np, cv2; p=np.full((1160,820,3),255,np.uint8); [cv2.rectangle(p,(10,y),(810,y+240),(180,215,250),-1) for y in (80,470)]; [cv2.putText(p,'1234567890',(250,y+300),cv2.FONT_HERSHEY_SIMPLEX,0.6,(0,0,0),2) for y in (80,470)]; cv2.imwrite('synthetic.png',p)"
-          Start-Process -FilePath dist/ChequeCrop.exe -ArgumentList 'synthetic.png','exe_out' -Wait
+          Start-Process -FilePath dist/HazCheques.exe -ArgumentList 'synthetic.png','exe_out' -Wait
           $n = (Get-ChildItem exe_out -Filter *.jpg).Count
           Get-ChildItem exe_out | Format-Table Name, Length
           if ($n -ne 2) { throw "expected 2 crops, got $n" }
@@ -28,12 +28,12 @@ jobs:
         shell: pwsh
         run: |
           foreach ($i in 1..2) {
-            $t = Measure-Command { $script:p = Start-Process -FilePath dist/ChequeCrop.exe -ArgumentList '--check-window' -Wait -PassThru }
+            $t = Measure-Command { $script:p = Start-Process -FilePath dist/HazCheques.exe -ArgumentList '--check-window' -Wait -PassThru }
             "Open and close, run ${i}: $([math]::Round($t.TotalSeconds,1)) s, exit code $($p.ExitCode)"
             if ($p.ExitCode -ne 0) { throw "the window did not open" }
           }
       - uses: actions/upload-artifact@v4
-        with: { name: ChequeCrop-windows, path: dist/ChequeCrop.exe }
+        with: { name: HazCheques-windows, path: dist/HazCheques.exe }
       - name: Publish as the "latest" download on the Releases page
         if: github.ref == 'refs/heads/main'
         shell: bash
@@ -41,4 +41,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest dist/ChequeCrop.exe --title "ChequeCrop (latest build)" --notes "Built automatically from commit ${GITHUB_SHA::7}. Download ChequeCrop.exe below."
+          gh release create latest dist/HazCheques.exe --title "HazCheques (latest build)" --notes "Built automatically from commit ${GITHUB_SHA::7}. Download HazCheques.exe below."
