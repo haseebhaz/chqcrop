@@ -9,6 +9,8 @@ import os
 import sys
 import threading
 
+from PIL import Image
+
 import chqcore
 
 APP_NAME = "ChequeCrop"
@@ -24,7 +26,7 @@ if len(sys.argv) > 1 and sys.argv[1] != "--check-window":
 
 from PySide6.QtCore import QRectF, Qt, QThread, QTimer, QUrl, Signal  # noqa: E402
 from PySide6.QtGui import (QColor, QDesktopServices, QFont, QFontDatabase, QFontMetricsF,  # noqa: E402
-                           QImage, QLinearGradient, QPainter, QPixmap)
+                           QIcon, QImage, QLinearGradient, QPainter, QPixmap)
 from PySide6.QtWidgets import (QApplication, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel,  # noqa: E402
                                QLineEdit, QScrollArea, QSizePolicy, QSpinBox, QVBoxLayout, QWidget)
 
@@ -578,10 +580,21 @@ class Window(QWidget):
         super().closeEvent(e)
 
 
+def app_icon():
+    icon = QIcon()
+    with Image.open(chqcore._resource(os.path.join("icon", "chequecrop.ico"))) as ico:
+        for size in sorted(ico.info["sizes"]):
+            im = ico.ico.getimage(size).convert("RGBA")
+            icon.addPixmap(QPixmap.fromImage(
+                QImage(im.tobytes(), im.width, im.height, im.width * 4, QImage.Format.Format_RGBA8888)))
+    return icon
+
+
 def make_app():
     app = QApplication(sys.argv[:1])
     app.setApplicationName(APP_NAME)
     app.setStyle("Fusion")
+    app.setWindowIcon(app_icon())
     for weight in ("Regular", "Medium", "SemiBold"):
         QFontDatabase.addApplicationFont(chqcore._resource(os.path.join("fonts", f"Figtree-{weight}.ttf")))
     app.setFont(font(14))
