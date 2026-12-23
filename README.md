@@ -8,7 +8,7 @@ file kept at or under 30 KB. Runs fully offline.
 
 ## Use
 1. Double-click `ChequeCrop.exe`.
-2. Click **Select scanned file(s)...** and pick one or more scans.
+2. Click **Select scans** and pick one or more scans, or drop them on the window.
 3. Images are saved to a `Cheques` folder next to each scan (or the folder you choose).
 4. If a cheque number can't be read, the app shows that cheque and asks you to type it.
 
@@ -22,3 +22,6 @@ file kept at or under 30 KB. Runs fully offline.
 
 ## Build the .exe yourself (Windows)
 Install Python 3.12, then double-click `build.bat`. The app appears in `dist\`.
+
+## Fonts
+The window uses Figtree (SIL Open Font License, see `fonts/Figtree-OFL.txt`).

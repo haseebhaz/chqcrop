@@ -24,6 +24,14 @@ jobs:
           $n = (Get-ChildItem exe_out -Filter *.jpg).Count
           Get-ChildItem exe_out | Format-Table Name, Length
           if ($n -ne 2) { throw "expected 2 crops, got $n" }
+      - name: Check that the window opens
+        shell: pwsh
+        run: |
+          foreach ($i in 1..2) {
+            $t = Measure-Command { $script:p = Start-Process -FilePath dist/ChequeCrop.exe -ArgumentList '--check-window' -Wait -PassThru }
+            "Open and close, run ${i}: $([math]::Round($t.TotalSeconds,1)) s, exit code $($p.ExitCode)"
+            if ($p.ExitCode -ne 0) { throw "the window did not open" }
+          }
       - uses: actions/upload-artifact@v4
         with: { name: ChequeCrop-windows, path: dist/ChequeCrop.exe }
       - name: Publish as the "latest" download on the Releases page
