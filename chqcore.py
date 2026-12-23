@@ -1,4 +1,4 @@
-"""Core logic for ChequeCrop: find cheques on a scanned page, read the cheque
+"""Core logic for HazCheques: find cheques on a scanned page, read the cheque
 number from the MICR line, and save each cheque as a small JPG.
 
 Everything runs offline on the local PC. No data leaves the machine.

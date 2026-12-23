@@ -1,4 +1,4 @@
-# PyInstaller recipe for ChequeCrop.exe (one file, no console window)
+# PyInstaller recipe for HazCheques.exe (one file, no console window)
 a = Analysis(['chequecrop.py'], datas=[('micr_templates.npz', '.'), ('fonts', 'fonts'),
                                           ('icon/chequecrop.ico', 'icon')],
              excludes=['matplotlib', 'scipy', 'pandas', 'IPython', 'unittest', 'pydoc_data', 'tkinter',
@@ -11,5 +11,5 @@ UNUSED = ('ffmpeg', 'opengl32sw', 'd3dcompiler', 'qt6qml', 'qt6quick', 'qt6netwo
 a.binaries = [b for b in a.binaries if not any(u in b[0].lower().replace('\\', '/') for u in UNUSED)]
 a.datas = [d for d in a.datas if 'translations' not in d[0].lower()]
 pyz = PYZ(a.pure)
-exe = EXE(pyz, a.scripts, a.binaries, a.datas, name='ChequeCrop', console=False, upx=False,
-          icon='icon/chequecrop.ico')
+exe = EXE(pyz, a.scripts, a.binaries, a.datas, name='HazCheques', console=False, upx=False,
+          icon='icon/chequecrop.ico', version='version_info.txt')
