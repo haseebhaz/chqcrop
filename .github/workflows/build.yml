@@ -24,6 +24,23 @@ jobs:
           $n = (Get-ChildItem exe_out -Filter *.jpg).Count
           Get-ChildItem exe_out | Format-Table Name, Length
           if ($n -ne 2) { throw "expected 2 crops, got $n" }
+      - name: Find a grey line-pattern cheque, and nothing on a page of text
+        shell: bash
+        run: |
+          python - <<'PY'
+          import cv2, numpy as np, chqcore
+          grey = np.full((1160, 820, 3), 255, np.uint8)
+          for x in range(-240, 820, 6):  # fine grey lines on white, no colour at all
+              cv2.line(grey, (x, 340), (x + 240, 100), (170, 170, 170), 1)
+          cv2.putText(grey, "1234567890", (250, 375), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 2)
+          text = np.full((1160, 820, 3), 255, np.uint8)
+          for y in range(60, 1100, 22):
+              cv2.putText(text, "A page of ordinary text with several words on each line", (60, y),
+                          cv2.FONT_HERSHEY_SIMPLEX, 0.62, (0, 0, 0), 1)
+          found = chqcore.find_cheques(grey), chqcore.find_cheques(text)
+          print(found)
+          assert len(found[0]) == 1 and found[0][0][3] > 375 and found[1] == []
+          PY
       - name: Check that the window opens
         shell: pwsh
         run: |
