@@ -52,18 +52,33 @@ def _runs(mask):
     return runs
 
 
+def _printed_background(img):
+    """Mask of the areas that are not plain white paper.
+
+    Averaging each small neighbourhood turns a fine line pattern (the security
+    print on many cheques) into an even tint, so a grey pattern counts just as
+    much as a solid colour. The darkest colour channel is used because pale
+    tints such as yellow barely show up in ordinary greyscale. "White" is
+    measured from the image itself, since scanners differ.
+    """
+    w = img.shape[1]
+    kernel = (max(3, w // 40), max(3, w // 90))
+    tone = cv2.blur(img.min(axis=2), kernel)
+    white = max(np.percentile(tone, 98), 200)
+    return tone < white - 10
+
+
 def find_cheques(page):
     """Return list of (x0, y0, x1, y1) boxes, one per cheque, top to bottom.
 
-    Idea: every cheque has a large coloured (non-white, non-grey) body.
-    We look for tall horizontal bands where most of the row is coloured,
-    then add the header (logo) above and the MICR strip below.
+    Idea: every cheque has a large body with a printed background, coloured
+    or grey, solid or patterned. We look for tall horizontal bands where most
+    of the row is printed, then add the header (logo) above and the MICR
+    strip below.
     """
     h, w = page.shape[:2]
-    hsv = cv2.cvtColor(page, cv2.COLOR_BGR2HSV)
-    colored = (hsv[..., 1] > 30) & (hsv[..., 2] > 60)
-    row_frac = colored.mean(axis=1)
-    rows = row_frac > 0.30
+    printed = _printed_background(page)
+    rows = printed.mean(axis=1) > 0.55
 
     # close small gaps (thin dark lines of text inside the body)
     gap = max(3, int(0.03 * h))
@@ -74,40 +89,41 @@ def find_cheques(page):
             merged[-1][1] = r[1]
         else:
             merged.append(r)
-    # a cheque body is at least ~12% of page width tall
-    bodies = [r for r in merged if (r[1] - r[0]) > 0.15 * w]
+    # a cheque body is a wide, low band; anything taller is a photo or a page of text
+    bodies = [r for r in merged if 0.15 * w < (r[1] - r[0]) < 0.60 * w]
     if not bodies:
         return []
 
     gray = cv2.cvtColor(page, cv2.COLOR_BGR2GRAY)
     m = int(0.03 * w)  # ignore page/scanner edges
-    ink = (gray[:, m:w - m] < 150).mean(axis=1) > 0.004  # rows with print
+    ink_frac = (gray[:, m:w - m] < 150).mean(axis=1)  # share of dark print per row
 
     boxes = []
     for i, (b0, b1) in enumerate(bodies):
         bh = b1 - b0
-        # --- bottom: the MICR strip is the first printed band under the body
+        # --- bottom: the MICR strip is the strongest printed line just under the
+        # body (on a tilted scan, slivers of the body itself can come
+        # first; a taller band is the next cheque's logo)
         limit = h if i == len(bodies) - 1 else bodies[i + 1][0]
         limit = min(limit, b1 + int(0.40 * bh))
-        below = [r for r in _runs(ink[b1:limit]) if r[1] - r[0] >= 2]
+        below = [r for r in _runs(ink_frac[b1:limit] > 0.004)
+                 if 2 <= r[1] - r[0] <= 0.04 * w and r[0] < 0.07 * w]
         if below:
-            m0, m1 = below[0][0] + b1, below[0][1] + b1
-            bot = m1 + max(4, int(0.6 * (m1 - m0)))
+            m0, m1 = max(below, key=lambda r: ink_frac[b1 + r[0]:b1 + r[1]].sum())
+            bot = b1 + m1 + max(4, int(0.6 * (m1 - m0)))
         else:
             bot = b1 + int(0.27 * bh)
-        # --- top: header (logo) starts after the last wide blank gap above
+        # --- top: keep the whole header (logo, branch, date), which may have
+        # blank gaps inside it, and trim only the empty paper above it
         start = 0 if i == 0 else boxes[-1][3]
-        start = max(start, b0 - int(0.45 * bh))
+        start = max(start, b0 - int(max(0.45 * bh, 0.14 * w)))
         top = start
-        above = _runs(~ink[start:b0])
-        min_gap = max(3, int(0.03 * bh))
-        gaps = [r for r in above if r[1] - r[0] >= min_gap and r[1] + start < b0 - 0.1 * bh]
-        if gaps:
-            top = start + gaps[-1][1] - max(3, int(0.02 * bh))
-        top = max(top, start, 0)
+        above = [r for r in _runs(ink_frac[start:b0] > 0.004) if r[1] - r[0] >= 2]
+        if above:
+            top = max(start, start + above[0][0] - max(3, int(0.02 * bh)))
         bot = min(bot, h)
 
-        cols = colored[b0:b1].mean(axis=0) > 0.3
+        cols = printed[b0:b1].mean(axis=0) > 0.3
         xs = np.where(cols)[0]
         pad = int(0.01 * w)
         x0 = max(0, xs.min() - pad) if len(xs) else 0
@@ -186,9 +202,8 @@ def read_micr_line(cheque, collect=None):
     sub = gray[y_from:]
     _, bw = cv2.threshold(sub, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
     bw[sub > 170] = 0
-    # find the row band with the most "MICR-like" ink below the coloured body
-    hsv = cv2.cvtColor(cheque[y_from:], cv2.COLOR_BGR2HSV)
-    white_row = (hsv[..., 1] < 30).mean(axis=1) > 0.9
+    # find the row band with the most "MICR-like" ink below the printed body
+    white_row = _printed_background(cheque)[y_from:].mean(axis=1) < 0.55
     ink = (bw > 0).mean(axis=1)
     cand = white_row & (ink > 0.01)
     runs = [r for r in _runs(cand) if r[1] - r[0] >= 4]

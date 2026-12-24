@@ -13,8 +13,8 @@ file kept at or under 30 KB. Runs fully offline.
 4. If a cheque number can't be read, the app shows that cheque and asks you to type it.
 
 ## How it works
-- **Find cheques:** looks for the large coloured body of each cheque, then adds the
-  logo header above and the MICR strip below.
+- **Find cheques:** looks for the large printed body of each cheque (coloured or grey,
+  solid or patterned), then adds the logo header above and the MICR strip below.
 - **Read number:** reads the MICR digits by comparing each character's shape to
   stored E13B digit shapes (`micr_templates.npz`). No internet, no cloud OCR.
 - **Shrink:** lowers JPEG quality step by step (and only if needed, the image size)
